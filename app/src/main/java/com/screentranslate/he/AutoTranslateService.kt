@@ -177,9 +177,18 @@ class AutoTranslateService : AccessibilityService() {
     // ---------------------------------------------------------------- events
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        if (!Prefs.autoMode(this)) return
         val pkg = event.packageName?.toString()
-        if (pkg == null || isExcluded(pkg, automatic = true)) return
+        if (pkg == null) return
+        if (!Prefs.autoMode(this) || isExcluded(pkg, automatic = true)) {
+            // Left for the home screen, the system's screens or an app that is switched off:
+            // whatever is still drawn belongs to the screen we just left, so take it down at once.
+            if (pkg != packageName && event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+                job?.cancel()
+                watchdog?.cancel()
+                clearOverlay()
+            }
+            return
+        }
         when (event.eventType) {
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
                 // The text is moving: what is drawn no longer matches, and nothing new until it stops.

@@ -127,17 +127,15 @@ object Prefs {
     }
 
     /**
-     * Switches the mode without changing what any of [allPackages] does right now: the apps that
-     * are on stay on and the ones that are off stay off; only apps installed later differ.
+     * Switches the mode and starts its list fresh: "only the ones I chose" begins with no app
+     * chosen, "everything except" begins with every app on.
      */
-    fun setAppMode(context: Context, mode: AppMode, allPackages: Collection<String>) {
+    fun setAppMode(context: Context, mode: AppMode) {
         if (mode == appMode(context)) return
-        val edit = prefs(context).edit().putString(KEY_APP_MODE, mode.name)
-        when (mode) {
-            AppMode.ONLY -> edit.putStringSet(KEY_APPS_ON, allPackages.filter { isAppEnabled(context, it) }.toSet())
-            AppMode.ALL_EXCEPT -> edit.putStringSet(KEY_APPS_OFF, allPackages.filterNot { isAppEnabled(context, it) }.toSet())
-        }
-        edit.apply()
+        prefs(context).edit()
+            .putString(KEY_APP_MODE, mode.name)
+            .putStringSet(if (mode == AppMode.ONLY) KEY_APPS_ON else KEY_APPS_OFF, emptySet())
+            .apply()
         AutoTranslateService.onModeChanged()
     }
 

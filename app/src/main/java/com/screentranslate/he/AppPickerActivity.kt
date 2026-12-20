@@ -109,7 +109,7 @@ class AppPickerActivity : ComponentActivity() {
 
     private fun chooseMode(mode: AppMode) {
         if (!loaded) return // the switch of the mode needs the whole list
-        Prefs.setAppMode(this, mode, all.map { it.pkg })
+        Prefs.setAppMode(this, mode)
         refreshSegments()
         adapter.notifyDataSetChanged()
     }
