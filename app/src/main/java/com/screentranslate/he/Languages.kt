@@ -127,15 +127,13 @@ object Prefs {
     }
 
     /**
-     * Switches the mode and starts its list fresh: "only the ones I chose" begins with no app
-     * chosen, "everything except" begins with every app on.
+     * Switches the mode. Each mode keeps its own list, so coming back to a mode finds the choices
+     * made there. A mode never used starts fresh: "only the ones I chose" with no app chosen,
+     * "everything except" with every app on.
      */
     fun setAppMode(context: Context, mode: AppMode) {
         if (mode == appMode(context)) return
-        prefs(context).edit()
-            .putString(KEY_APP_MODE, mode.name)
-            .putStringSet(if (mode == AppMode.ONLY) KEY_APPS_ON else KEY_APPS_OFF, emptySet())
-            .apply()
+        prefs(context).edit().putString(KEY_APP_MODE, mode.name).apply()
         AutoTranslateService.onModeChanged()
     }
 
