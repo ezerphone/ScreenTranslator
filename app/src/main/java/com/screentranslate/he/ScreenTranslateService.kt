@@ -379,6 +379,7 @@ class ScreenTranslateService : Service() {
         busy = true
         scope.launch {
             try {
+                if (area == null && AutoTranslateService.isConnected && translateFromViews()) return@launch
                 ensureCaptureSize()
                 bubble?.visibility = View.INVISIBLE
                 val full = captureFreshFrame()
@@ -414,6 +415,30 @@ class ScreenTranslateService : Service() {
                 busy = false
             }
         }
+    }
+
+    /**
+     * The whole-screen translation reads the app's own views, like automatic mode (exact boxes, no
+     * misread pictures). Returns false when that is impossible, or the screen has no text at all as
+     * far as the views say (a game, a canvas): then the caller falls back to reading a screenshot.
+     */
+    private suspend fun translateFromViews(): Boolean {
+        bubble?.visibility = View.INVISIBLE // out of the picture the colors are read from
+        setBubbleBusy(true)
+        val read = try {
+            delay(60)
+            AutoTranslateService.translateNow()
+        } finally {
+            bubble?.visibility = if (liveJob == null) View.VISIBLE else View.GONE
+            setBubbleBusy(false)
+        }
+        if (read == null || !read.sawText) return false
+        if (read.blocks.isEmpty()) {
+            toast("לא נמצא טקסט ב${Prefs.language(this).label} במסך הזה (את השפה בוחרים במסך הבית)")
+        } else {
+            showOverlay(read.blocks)
+        }
+        return true
     }
 
     // ---------------------------------------------------------------- area selection

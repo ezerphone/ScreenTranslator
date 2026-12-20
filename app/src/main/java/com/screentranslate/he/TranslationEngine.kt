@@ -28,6 +28,8 @@ data class TranslatedBlock(
     val style: TextStyle = TextStyle.DEFAULT,
     /** Largest letter size to use, when the box says little about the original size (automatic mode). */
     val maxTextPx: Float? = null,
+    /** The part of [rect] that is really visible (a list row cut off by the edge of its list). */
+    val clip: Rect? = null,
 )
 
 /**
@@ -49,7 +51,7 @@ object TranslationEngine {
     private val main = Handler(Looper.getMainLooper())
 
     private val cache = object : LinkedHashMap<String, String>(64, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > 500
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > 4000
     }
 
     private val englishBreak = Regex("(?<=[.!?…])\\s+(?=[\"'“(\\[]?[A-Z0-9])")
@@ -173,19 +175,44 @@ object TranslationEngine {
         text: String,
         chosen: String,
         status: (String) -> Unit,
-    ): String = text.split('\n').joinToString("\n") { paragraph ->
-        val trimmed = paragraph.trim()
-        if (trimmed.isEmpty()) return@joinToString ""
-        val lang = languageOf(trimmed, chosen)
-        if (lang == "he") return@joinToString trimmed
-        Backend.prepare(lang)
-        val splitter = when (lang) {
-            "zh" -> chineseBreak
-            "ar" -> arabicBreak
-            else -> englishBreak
+    ): String = paragraphs(text, chosen, cacheOnly = false)!!
+
+    /**
+     * The translation of [text] from memory only, or null when any sentence of it was never
+     * translated. No model is touched, so it is instant and safe on the main thread.
+     */
+    fun cachedTranslation(context: Context, text: String): String? =
+        paragraphs(text, Prefs.language(context).code, cacheOnly = true)
+
+    private fun paragraphs(text: String, chosen: String, cacheOnly: Boolean): String? {
+        val out = StringBuilder()
+        for ((i, paragraph) in text.split('\n').withIndex()) {
+            if (i > 0) out.append('\n')
+            val trimmed = paragraph.trim()
+            if (trimmed.isEmpty()) continue
+            val lang = languageOf(trimmed, chosen)
+            if (lang == "he") {
+                out.append(trimmed)
+                continue
+            }
+            if (!cacheOnly) Backend.prepare(lang)
+            val splitter = when (lang) {
+                "zh" -> chineseBreak
+                "ar" -> arabicBreak
+                else -> englishBreak
+            }
+            val sentences = splitter.split(trimmed).map { it.trim() }.filter { it.isNotEmpty() }
+            for ((j, sentence) in sentences.withIndex()) {
+                if (j > 0) out.append(' ')
+                out.append(if (cacheOnly) cachedSentence(sentence, lang) ?: return null else translateSentence(sentence, lang))
+            }
         }
-        splitter.split(trimmed).map { it.trim() }.filter { it.isNotEmpty() }
-            .joinToString(" ") { translateSentence(it, lang) }
+        return out.toString()
+    }
+
+    private fun cachedSentence(sentence: String, lang: String): String? {
+        if (lang != "zh" && sentence.count { it.isLetter() } < 2) return sentence
+        return synchronized(cache) { cache["$lang|$sentence"] }
     }
 
     private fun translateSentence(sentence: String, lang: String): String {

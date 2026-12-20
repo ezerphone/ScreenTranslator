@@ -20,6 +20,8 @@ data class TextStyle(
     val foreground: Int,
     /** Thick letters: draw the translation in bold. */
     val bold: Boolean,
+    /** Where the letters are inside their box (measured only for boxes of a view, not OCR boxes). */
+    val ink: Ink? = null,
 ) {
     companion object {
         val DEFAULT = TextStyle(Color.WHITE, Color.WHITE, 0xFF1F1F1F.toInt(), false)
@@ -28,21 +30,27 @@ data class TextStyle(
 
 object TextColors {
 
-    /** Reads the style of the text in [rect] of [bitmap]. Never fails: falls back to black on white. */
-    fun sample(bitmap: Bitmap, rect: Rect): TextStyle = try {
-        sampleOrThrow(bitmap, rect)
+    /**
+     * Reads the style of the text in [rect] of [bitmap]. Never fails: falls back to black on white.
+     *
+     * [boxIsView]: [rect] is the whole view of the text (a button, a label), so the background is the
+     * view's own fill, read just inside the box, and the letters are measured ([TextStyle.ink]).
+     * Otherwise [rect] hugs the text (OCR) and the background is read just outside it.
+     */
+    fun sample(bitmap: Bitmap, rect: Rect, boxIsView: Boolean = false): TextStyle = try {
+        sampleOrThrow(bitmap, rect, boxIsView)
     } catch (e: Exception) {
         TextStyle.DEFAULT // e.g. a hardware bitmap that cannot be read
     }
 
-    private fun sampleOrThrow(bitmap: Bitmap, rect: Rect): TextStyle {
+    private fun sampleOrThrow(bitmap: Bitmap, rect: Rect, boxIsView: Boolean): TextStyle {
         val w = bitmap.width
         val h = bitmap.height
         val r = Rect(rect)
         if (!r.intersect(0, 0, w, h) || r.width() < 2 || r.height() < 2) return TextStyle.DEFAULT
 
-        // A ring just outside the text: that is the background.
-        val pad = max(2, r.height() / 6)
+        // A ring just outside the text (just inside the view's edge, for a view): the background.
+        val pad = if (boxIsView && r.width() > 6 && r.height() > 6) -1 else max(2, r.height() / 6)
         val outer = Rect(r.left - pad, r.top - pad, r.right + pad, r.bottom + pad)
         outer.intersect(0, 0, w, h)
         val top = ArrayList<Int>()
@@ -83,6 +91,7 @@ object TextColors {
         val farthest = distances.maxOrNull() ?: 0.0
         var foreground: Int
         var bold = false
+        val ink = if (boxIsView) measureInk(bitmap, r, bgTop, bgBottom) else null
         if (farthest < 60) {
             foreground = contrasting(bg) // letters barely differ from the background
         } else {
@@ -101,7 +110,14 @@ object TextColors {
             bold = ink.toFloat() / inside.size > 0.34f
             if (contrast(foreground, bg) < 3.0) foreground = contrasting(bg)
         }
-        return TextStyle(bgTop, bgBottom, foreground, bold)
+        return TextStyle(bgTop, bgBottom, foreground, bold, ink)
+    }
+
+    private fun measureInk(bitmap: Bitmap, r: Rect, bgTop: Int, bgBottom: Int): Ink? {
+        if (r.width().toLong() * r.height() > 1_500_000L) return null // a big view is not a label
+        val pixels = IntArray(r.width() * r.height())
+        bitmap.getPixels(pixels, 0, r.width(), r.left, r.top, r.width(), r.height())
+        return InkAnalyzer.measure(pixels, r.width(), r.height(), bgTop, bgBottom)
     }
 
     /** The most common color (in coarse buckets), averaged within its bucket. */
