@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">תרגום</string>
     <string name="translate_label">תרגם לעברית</string>
+    <string name="auto_service_description">מתרגם לעברית, מעצמו, את הטקסט שמופיע באפליקציות. הוא קורא את הטקסט שעל המסך (לא תמונות וסרטונים) ומתרגם אותו במכשיר, ומצייר את התרגום מעל הטקסט המקורי. אפשר להפעיל ולכבות במסך הראשי של האפליקציה או באריח ההגדרות המהירות.</string>
+    <string name="auto_tile_label">תרגום אוטומטי</string>
 </resources>

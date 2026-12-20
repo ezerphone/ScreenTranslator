@@ -80,7 +80,8 @@ class TranslationPainter(private val unit: Float, private val minTextPx: Float) 
         val words = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
 
         // From the original letter size upwards when there is room, downwards when there is not.
-        val maxSize = min(height * 0.82f, lineHeight * 1.15f).coerceAtLeast(minTextPx)
+        val maxSize = min(min(height * 0.82f, lineHeight * 1.15f), block.maxTextPx ?: Float.MAX_VALUE)
+            .coerceAtLeast(minTextPx)
         val minSize = min(minTextPx, maxSize)
 
         fun fits(layout: StaticLayout, size: Float, wholeWords: Boolean): Boolean {

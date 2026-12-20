@@ -73,6 +73,7 @@ object Prefs {
     private const val FILE = "settings"
     private const val KEY_LANGUAGE = "source_language"
     private const val KEY_OLD_OCR = "ocr_mode" // before v6: LATIN_CHINESE or ARABIC
+    private const val KEY_AUTO = "auto_translate"
 
     fun language(context: Context): Language {
         val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -84,5 +85,14 @@ object Prefs {
     fun setLanguage(context: Context, language: Language) {
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
             .edit().putString(KEY_LANGUAGE, language.name).apply()
+    }
+
+    /** Automatic mode: the text of every app screen is translated by itself ([AutoTranslateService]). */
+    fun autoMode(context: Context): Boolean =
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(KEY_AUTO, false)
+
+    fun setAutoMode(context: Context, on: Boolean) {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(KEY_AUTO, on).apply()
+        AutoTranslateService.onModeChanged()
     }
 }

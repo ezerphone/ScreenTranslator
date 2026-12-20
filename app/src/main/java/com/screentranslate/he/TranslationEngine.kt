@@ -26,6 +26,8 @@ data class TranslatedBlock(
     val translated: String,
     /** Colors and weight of the original text, so the translation can be drawn the same way. */
     val style: TextStyle = TextStyle.DEFAULT,
+    /** Largest letter size to use, when the box says little about the original size (automatic mode). */
+    val maxTextPx: Float? = null,
 )
 
 /**

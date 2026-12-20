@@ -229,6 +229,49 @@
             android:textSize="17sp" />
     </LinearLayout>
 
+    <!-- ============================================================ automatic mode -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="16dp"
+        android:background="@drawable/bg_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/autoTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="תרגום אוטומטי של אפליקציות"
+                android:textColor="@color/ink"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/autoSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="הטקסט של כל מסך מתורגם מעצמו. תמונות וסרטונים לא נוגעים"
+                android:textColor="@color/ink_soft"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <Switch
+            android:id="@+id/autoSwitch"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="תרגום אוטומטי של אפליקציות" />
+    </LinearLayout>
+
     <!-- ============================================================ round buttons -->
     <LinearLayout
         android:layout_width="match_parent"
