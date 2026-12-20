@@ -179,7 +179,7 @@ class AutoTranslateService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (!Prefs.autoMode(this)) return
         val pkg = event.packageName?.toString()
-        if (pkg == null || isExcluded(pkg)) return
+        if (pkg == null || isExcluded(pkg, automatic = true)) return
         when (event.eventType) {
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
                 // The text is moving: what is drawn no longer matches, and nothing new until it stops.
@@ -246,7 +246,7 @@ class AutoTranslateService : AccessibilityService() {
      * seen before, and, meanwhile, what was already translated is shown ([progressive]).
      */
     private suspend fun translateScreen(progressive: Boolean): Outcome = coroutineScope {
-        val reading = readScreen() ?: return@coroutineScope Outcome.Unreadable
+        val reading = readScreen(automatic = progressive) ?: return@coroutineScope Outcome.Unreadable
         val found = reading.found
         if (found.isEmpty()) return@coroutineScope Outcome.Done(emptyList(), found, reading.sawText)
 
@@ -272,13 +272,13 @@ class AutoTranslateService : AccessibilityService() {
 
         if (progressive && pending.isNotEmpty()) {
             val early = blocksFor(found, translations)
-            if (early.isNotEmpty() && verify(found)) showOverlay(early, found)
+            if (early.isNotEmpty() && verify(found, progressive)) showOverlay(early, found)
         }
 
         translating.await()
         val blocks = blocksFor(found, translations)
         // The last look before drawing: anything moved while translating, and it is all out of date.
-        if (!verify(found)) return@coroutineScope Outcome.Stale
+        if (!verify(found, progressive)) return@coroutineScope Outcome.Stale
         Outcome.Done(blocks, found, reading.sawText)
     }
 
@@ -312,7 +312,13 @@ class AutoTranslateService : AccessibilityService() {
 
     // ---------------------------------------------------------------- reading the screen
 
-    private fun isExcluded(pkg: String): Boolean = pkg == packageName || pkg == SYSTEM_UI || pkg in homePackages()
+    /**
+     * The system's own screens and the home screen are never translated. In automatic mode the
+     * apps the user switched off are left alone too; the floating button translates any app.
+     */
+    private fun isExcluded(pkg: String, automatic: Boolean): Boolean =
+        pkg == packageName || pkg == SYSTEM_UI || pkg in homePackages() ||
+            (automatic && !Prefs.isAppEnabled(this, pkg))
 
     /** The home screen apps: the launcher is the phone's own screen, not an app to translate. */
     private fun homePackages(): Set<String> {
@@ -333,11 +339,11 @@ class AutoTranslateService : AccessibilityService() {
     }
 
     /** The visible texts of the open app, or null when there is nothing readable (our own windows, the system's). */
-    private fun readScreen(): Reading? {
+    private fun readScreen(automatic: Boolean): Reading? {
         val root = rootInActiveWindow ?: return null
         try {
             val pkg = root.packageName?.toString()
-            if (pkg == null || isExcluded(pkg)) return null
+            if (pkg == null || isExcluded(pkg, automatic)) return null
             val screen = screenRect()
             val found = ArrayList<Found>()
             val state = ReadState()
@@ -425,8 +431,8 @@ class AutoTranslateService : AccessibilityService() {
     // ---------------------------------------------------------------- is the picture still true?
 
     /** The screen is read again, and every text in [found] is where it was. */
-    private fun verify(found: List<Found>): Boolean {
-        val now = readScreen()?.found ?: return false
+    private fun verify(found: List<Found>, automatic: Boolean): Boolean {
+        val now = readScreen(automatic)?.found ?: return false
         return sameLayout(found, now)
     }
 
@@ -448,7 +454,7 @@ class AutoTranslateService : AccessibilityService() {
         watchdog = scope.launch {
             while (true) {
                 delay(WATCHDOG_MS)
-                val now = readScreen()?.found
+                val now = readScreen(automatic = true)?.found
                 if (now == null || !sameLayout(expected, now)) {
                     clearOverlay()
                     schedule(DEBOUNCE_MS)

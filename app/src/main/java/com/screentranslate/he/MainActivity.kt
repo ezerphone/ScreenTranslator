@@ -15,10 +15,8 @@ import android.os.Bundle
 import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
-import android.text.util.Linkify
 import android.view.View
 import android.widget.Button
-import android.widget.Switch
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.TextView
@@ -56,7 +54,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var sourceLanguage: Button
     private lateinit var screenButton: ImageButton
     private lateinit var screenState: TextView
-    private lateinit var autoSwitch: Switch
 
     private var translateJob: Job? = null
     private var screenOn = false
@@ -109,9 +106,6 @@ class MainActivity : ComponentActivity() {
         sourceLanguage = findViewById(R.id.sourceLanguage)
         screenButton = findViewById(R.id.screenButton)
         screenState = findViewById(R.id.screenState)
-        autoSwitch = findViewById(R.id.autoSwitch)
-        autoSwitch.setOnClickListener { onAutoSwitch(autoSwitch.isChecked) }
-
         sourceText.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
@@ -120,7 +114,9 @@ class MainActivity : ComponentActivity() {
         clearButton.setOnClickListener { sourceText.text.clear() }
         findViewById<View>(R.id.copyButton).setOnClickListener { copyTranslation() }
         findViewById<View>(R.id.shareButton).setOnClickListener { shareTranslation() }
-        findViewById<View>(R.id.helpButton).setOnClickListener { showHelp() }
+        findViewById<View>(R.id.settingsButton).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
 
         sourceLanguage.setOnClickListener { chooseLanguage() }
         screenButton.setOnClickListener { if (screenOn) stop() else start() }
@@ -139,33 +135,6 @@ class MainActivity : ComponentActivity() {
         installBundledLanguages()
     }
 
-    private fun onAutoSwitch(want: Boolean) {
-        if (!want) {
-            Prefs.setAutoMode(this, false)
-            return
-        }
-        if (AutoTranslateService.isConnected) {
-            Prefs.setAutoMode(this, true)
-            return
-        }
-        autoSwitch.isChecked = false
-        AlertDialog.Builder(this)
-            .setTitle("הפעלת שירות הנגישות")
-            .setMessage(
-                "כדי לתרגם את הטקסט שבאפליקציות, \"תרגום\" צריך לקרוא את הטקסט שעל המסך. אנדרואיד דורש לשם כך להפעיל שירות נגישות, פעם אחת:\n\n" +
-                    "1. לחץ \"פתח הגדרות\" ובחר \"תרגום\" (בהתקנות או בשירותים מותקנים).\n" +
-                    "2. הפעל אותו ואשר.\n\n" +
-                    "הטקסט מתורגם במכשיר. תמונות וסרטונים לא נקראים.\n\n" +
-                    "אם האפשרות אפורה: הגדרות ← אפליקציות ← תרגום ← ⋮ ← \"אפשר הגדרות מוגבלות\", וחזור."
-            )
-            .setPositiveButton("פתח הגדרות") { _, _ ->
-                Prefs.setAutoMode(this, true) // starts by itself as soon as the service is on
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            }
-            .setNegativeButton("ביטול", null)
-            .show()
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleAutoStart(intent)
@@ -175,8 +144,6 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         setScreenState(ScreenTranslateService.isRunning)
         refreshSourceLanguage()
-        // The service is turned on in Android's settings; the switch shows whether it is really working.
-        autoSwitch.isChecked = AutoTranslateService.isConnected && Prefs.autoMode(this)
     }
 
     private fun handleAutoStart(intent: Intent?) {
@@ -268,28 +235,6 @@ class MainActivity : ComponentActivity() {
             }
             .show()
     }
-
-    private fun showHelp() {
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("איך משתמשים")
-            .setMessage(
-                "• שפת המקור נבחרת בכפתור השפה וקובעת בכל מקום.\n" +
-                    "• תרגום מסך: באישור של אנדרואיד בחר \"כל המסך\".\n" +
-                    "• כפתור צף: הקשה – כל המסך · לחיצה ארוכה – אזור, חי, כיבוי.\n" +
-                    "• תרגום אוטומטי: המתג במסך הראשי (או האריח בהגדרות המהירות) מתרגם מעצמו את הטקסט של כל אפליקציה, בלי תמונות וסרטונים.\n" +
-                    "• בכל אפליקציה: בסימון או בשיתוף טקסט אפשר לבחור ← \"תרגם לעברית\".\n" +
-                    "• גם בשיתוף תמונה (מהגלריה, מצילום מסך) אפשר לבחור ← \"תרגם לעברית\".\n\n" +
-                    "להכשרת נגני אנדרואיד, צריבת רוט ועוד:\n" +
-                    "ezerphone0@gmail.com"
-            )
-            .setPositiveButton("הבנתי", null)
-            .show()
-        // The email address opens a new email.
-        dialog.findViewById<TextView>(android.R.id.message)?.let {
-            Linkify.addLinks(it, Linkify.EMAIL_ADDRESSES)
-        }
-    }
-
 
     // ---------------------------------------------------------------- screen button
 
