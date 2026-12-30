@@ -12,8 +12,8 @@ android {
         applicationId = "com.screentranslate.he.lite"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "6.3"
+        versionCode = 10
+        versionName = "6.4"
 
         // Phones only: keeps the APK smaller (OCR has native code).
         ndk {
