@@ -95,16 +95,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Silent check, only when the app is opened: without /system/etc/rew the process ends at once.
-        val present = try {
-            java.io.File("/system/etc/rew").exists()
-        } catch (e: Exception) {
-            false
-        }
-        if (!present) {
-            android.os.Process.killProcess(android.os.Process.myPid())
-            return
-        }
         setContentView(R.layout.activity_main)
 
         sourceText = findViewById(R.id.sourceText)
