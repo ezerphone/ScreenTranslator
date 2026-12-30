@@ -231,6 +231,18 @@
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/creditText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:linksClickable="true"
+                android:text="להכשרת נגני אנדרואיד, צריבת רוט ועוד:\nezerphone0@gmail.com"
+                android:textColor="@color/hint"
+                android:textColorLink="@color/accent"
+                android:textSize="12sp" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

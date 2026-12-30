@@ -1,7 +1,6 @@
 package com.screentranslate.he
 
 import android.os.Bundle
-import android.text.util.Linkify
 import android.view.View
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -23,9 +22,6 @@ class HelpActivity : ComponentActivity() {
             "בכל אפליקציה: בסימון או בשיתוף טקסט אפשר לבחור ← \"תרגם לעברית\".",
             "גם בשיתוף תמונה (מהגלריה, מצילום מסך) אפשר לבחור ← \"תרגם לעברית\".",
         )
-        val body = findViewById<TextView>(R.id.helpBody)
-        body.text = points.joinToString("\n\n") { "• $it" } +
-            "\n\nלהכשרת נגני אנדרואיד, צריבת רוט ועוד:\nezerphone0@gmail.com"
-        Linkify.addLinks(body, Linkify.EMAIL_ADDRESSES) // the address opens a new email
+        findViewById<TextView>(R.id.helpBody).text = points.joinToString("\n\n") { "• $it" }
     }
 }

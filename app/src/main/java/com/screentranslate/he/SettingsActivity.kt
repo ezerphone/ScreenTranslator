@@ -9,6 +9,7 @@ import android.provider.Settings
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.method.LinkMovementMethod
+import android.text.util.Linkify
 import android.text.style.ClickableSpan
 import android.text.style.ForegroundColorSpan
 import android.view.View
@@ -44,6 +45,7 @@ class SettingsActivity : ComponentActivity() {
         autoSwitch.setOnClickListener { onAutoSwitch(autoSwitch.isChecked) }
         appsRow.setOnClickListener { startActivity(Intent(this, AppPickerActivity::class.java)) }
         findViewById<View>(R.id.helpRow).setOnClickListener { startActivity(Intent(this, HelpActivity::class.java)) }
+        Linkify.addLinks(findViewById<TextView>(R.id.creditText), Linkify.EMAIL_ADDRESSES)
         findViewById<TextView>(R.id.versionText).text = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName
         }.getOrNull().orEmpty()
